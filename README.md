@@ -4,9 +4,7 @@ CyberConnect is a cybersecurity blogging and community platform that brings toge
 
 ## Project Status
 
-Development follows a modular Full-Stack architecture. Cookie-based authentication, user profile APIs, article publishing, search and like APIs are implemented. The React frontend integrates login, profiles, article feeds, article detail pages, Markdown editing, publishing and likes. Image uploads, comments, bookmarks, search, and moderation remain planned.
-
-Secure authentication, role-based authorization, content management, and database-backed community features will be implemented progressively across the phases listed under Development Scope.
+Development follows a modular full-stack architecture. Cookie-based authentication, user profile APIs, post publishing, public feeds, search, likes, comments and replies, bookmarks, in-app notifications, reporting, and administrative moderation APIs are implemented in the backend. Frontend integration of community features is separate work. Image uploads and real-time notifications are not implemented.
 
 ## Core Features
 
@@ -191,14 +189,22 @@ PATCH  /api/posts/:id
 DELETE /api/posts/:id
 ```
 
-Post creation, editing, and deletion require cookie authentication and CSRF protection. Public reads include only published posts. Authors can read their own drafts; administrators can manage any post. The React article feed and editor are implemented. Image uploads and the remaining community interactions are not implemented.
+Post creation, editing, and deletion require cookie authentication and CSRF protection. Public reads include only published posts. Authors can read their own drafts; administrators can manage any post. Image uploads are not implemented.
 
 ### Comments & Interactions
 ```text
 GET  /api/posts/:id/comments
 POST /api/posts/:id/comments
 POST /api/posts/:id/like
-POST /api/posts/:id/bookmark
+GET  /api/posts/:id/like
+POST /api/posts/:id/like
+DELETE /api/posts/:id/like
+GET  /api/bookmarks
+POST /api/bookmarks/:postId
+DELETE /api/bookmarks/:postId
+GET  /api/notifications
+POST /api/reports
+GET  /api/search
 ```
 
 ### User Profiles
@@ -215,7 +221,7 @@ PATCH  /api/admin/reports/:id
 DELETE /api/admin/posts/:id
 ```
 
-Comments, interactions, and administration endpoints listed above are planned and not implemented yet.
+The routes above are available in the backend. The complete request, response, authorization, validation, and pagination contract—including comment updates, notification read actions, and admin moderation routes—is documented in [Community API documentation](docs/api/community-api.md). All authenticated state-changing requests require the existing CSRF header in addition to the HTTP-only authentication cookie.
 
 ## Content Management (backend status)
 
@@ -248,9 +254,9 @@ Comments, interactions, and administration endpoints listed above are planned an
 
 **Phase 4 – Article backend:** posts, ownership, drafts, publishing, and pagination (implemented).
 
-**Phase 5 – Community features:** comments, likes, bookmarks, and search (planned).
+**Phase 5 – Community features:** backend comments, likes, bookmarks, search, notifications, reporting, and moderation APIs (implemented; frontend integration remains separate work).
 
-**Phase 6 – Administration and deployment:** moderation and production rollout (planned).
+**Phase 6 – Administration and deployment:** production rollout and operational hardening (planned; moderation APIs are implemented).
 
 ## Testing
 
