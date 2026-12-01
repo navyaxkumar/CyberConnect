@@ -17,6 +17,15 @@ export const registerRules = [
 ];
 
 export const loginRules = [
-  body("email").isString().withMessage("Email is required").trim().notEmpty().withMessage("Email is required"),
-  body("password").isString().withMessage("Password is required").notEmpty().withMessage("Password is required"),
+  body("email")
+    .isString().withMessage("Email is required")
+    .bail()
+    .trim()
+    .notEmpty().withMessage("Email is required")
+    .bail()
+    .isEmail().withMessage("Enter a valid email address"),
+  body("password")
+    .isString().withMessage("Password is required")
+    .bail()
+    .isLength({ min: 1, max: 72 }).withMessage("Password must be 1-72 characters"),
 ];
