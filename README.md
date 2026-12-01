@@ -110,12 +110,15 @@ MONGO_URI (or MONGODB_URI)
 JWT_SECRET
 JWT_EXPIRES_DAYS
 CLIENT_URL
+COOKIE_SAME_SITE
+COOKIE_DOMAIN
 CLOUDINARY_CLOUD_NAME
 CLOUDINARY_API_KEY
 CLOUDINARY_API_SECRET
 ```
 
 `JWT_SECRET` should be a long, random value. `CLIENT_URL` is used for the restricted CORS configuration.
+`COOKIE_SAME_SITE` accepts `lax`, `strict`, or `none`; `lax` is the safe default. `COOKIE_DOMAIN` is optional and should only be set to a parent domain that is intentionally shared by the frontend and API.
 
 Never commit real credentials, tokens, passwords, or local `.env` files. The repository ignores `.env` and `.env.*` files while keeping `.env.example` files tracked. If a credential was exposed, rotate or revoke it even after removing it from the files; deleting it from the current version does not remove it from Git history or other clones.
 
@@ -251,7 +254,7 @@ Comments, interactions, and administration endpoints listed above are planned an
 
 ## Testing
 
-Backend tests use Node's test runner and Supertest. Authentication, profile, and post integration cases require `MONGO_URI`/`MONGODB_URI`; they are skipped when no database URI is configured. Frontend testing and deployment checks remain planned.
+Backend tests use Node's test runner and Supertest. Authentication, profile, and post integration cases run against an isolated in-memory MongoDB instance and do not connect to `MONGO_URI` or `MONGODB_URI`. Frontend testing and deployment checks remain planned.
 
 ## Future Enhancements
 

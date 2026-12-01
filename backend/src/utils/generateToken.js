@@ -6,12 +6,23 @@ export const CSRF_COOKIE_NAME = "csrfToken";
 
 const days = () => Number(process.env.JWT_EXPIRES_DAYS) || 7;
 
-const baseCookieOptions = () => ({
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax",
-  path: "/",
-});
+const cookieSameSite = () => {
+  const configured = process.env.COOKIE_SAME_SITE?.toLowerCase();
+  return ["lax", "strict", "none"].includes(configured) ? configured : "lax";
+};
+
+const cookieDomain = () => process.env.COOKIE_DOMAIN || undefined;
+
+const baseCookieOptions = () => {
+  const sameSite = cookieSameSite();
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production" || sameSite === "none",
+    sameSite,
+    path: "/",
+    domain: cookieDomain(),
+  };
+};
 
 export const createCsrfToken = () => {
   const nonce = randomBytes(32).toString("hex");
@@ -40,9 +51,10 @@ export const setAuthCookie = (res, userId) => {
   });
   const csrfToken = createCsrfToken();
   res.cookie(CSRF_COOKIE_NAME, csrfToken, {
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production" || cookieSameSite() === "none",
+    sameSite: cookieSameSite(),
     path: "/",
+    domain: cookieDomain(),
     maxAge: days() * 24 * 60 * 60 * 1000,
   });
   return csrfToken;
@@ -51,8 +63,9 @@ export const setAuthCookie = (res, userId) => {
 export const clearAuthCookie = (res) => {
   res.clearCookie(COOKIE_NAME, baseCookieOptions());
   res.clearCookie(CSRF_COOKIE_NAME, {
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production" || cookieSameSite() === "none",
+    sameSite: cookieSameSite(),
     path: "/",
+    domain: cookieDomain(),
   });
 };

@@ -78,6 +78,7 @@ Returned by auth endpoints. The password and hash are **never** returned.
 | `role` | string | `"user"` or `"admin"` |
 | `bio` | string | Up to 300 chars, empty by default |
 | `profilePictureUrl` | string or `null` | Optional HTTP(S) URL; uploads are not implemented |
+| `isActive` | boolean | Present in private profile responses; inactive accounts cannot authenticate |
 | `createdAt`, `updatedAt` | string | ISO 8601 timestamps |
 
 ---

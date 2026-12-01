@@ -1,10 +1,8 @@
-import dns from "node:dns";
 import app from "./app.js";
 import connectDB from "./config/db.js";
 import mongoose from "mongoose";
 import { validateEnvironment } from "./config/env.js";
 
-dns.setServers(["1.1.1.1", "8.8.8.8"]);
 try {
   validateEnvironment();
 } catch (error) {

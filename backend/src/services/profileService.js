@@ -1,7 +1,7 @@
 import User from "../models/User.js";
 import { AppError } from "../middleware/appError.js";
 
-const privateProfileFields = "username email role bio profilePictureUrl";
+const privateProfileFields = "username email role isActive bio profilePictureUrl";
 const publicProfileFields = "username bio profilePictureUrl";
 
 export const getOwnProfile = async (userId) => {
@@ -19,7 +19,7 @@ export const updateOwnProfile = async (userId, updates) => {
     const user = await User.findByIdAndUpdate(
       userId,
       { $set: safeUpdates },
-      { new: true, runValidators: true, context: "query" }
+      { returnDocument: "after", runValidators: true, context: "query" }
     ).select(privateProfileFields).lean();
     if (!user) throw new AppError("User not found", 404);
     return user;
@@ -32,7 +32,10 @@ export const updateOwnProfile = async (userId, updates) => {
 };
 
 export const getPublicProfile = async (username) => {
-  const user = await User.findOne({ username: username.toLowerCase() }).select(`${publicProfileFields} -_id`).lean();
+  const user = await User.findOne({
+    username: username.toLowerCase(),
+    isActive: true,
+  }).select(`${publicProfileFields} -_id`).lean();
   if (!user) throw new AppError("User not found", 404);
   return user;
 };
