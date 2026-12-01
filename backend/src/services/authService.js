@@ -20,7 +20,7 @@ export const loginUser = async ({ email, password }) => {
   const user = await User.findOne({ email: normalizedEmail }).select("+password");
   const passwordOk = await bcrypt.compare(password, user ? user.password : DUMMY_HASH);
 
-  if (!user || !passwordOk) {
+  if (!user || !user.isActive || !passwordOk) {
     throw new AppError("Invalid email or password", 401);
   }
 

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import request from "supertest";
+import { startIsolatedMongo, stopIsolatedMongo } from "./mongoMemory.js";
 
 process.env.JWT_SECRET ||= "test-only-secret-that-is-at-least-32-characters";
 process.env.CLIENT_URL ||= "http://localhost:5173";
@@ -13,14 +14,14 @@ const { default: User } = await import("../src/models/User.js");
 const { createCsrfToken, isValidCsrfToken, setAuthCookie, clearAuthCookie } = await import("../src/utils/generateToken.js");
 const { requireCsrf } = await import("../src/middleware/csrfMiddleware.js");
 const { authorizeRoles } = await import("../src/middleware/rbacMiddleware.js");
-const mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI;
-const integration = { skip: !mongoUri && "Set MONGO_URI to run MongoDB-backed auth tests" };
+const integration = {};
+let mongo;
 
 before(async () => {
-  if (mongoUri) await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 5000 });
+  mongo = await startIsolatedMongo();
 });
 after(async () => {
-  if (mongoose.connection.readyState) await mongoose.disconnect();
+  await stopIsolatedMongo(mongo);
 });
 
 const userData = () => {
@@ -66,6 +67,19 @@ test("login succeeds and incorrect password returns a generic error", integratio
   const incorrect = await request(app).post("/api/auth/login").send({ email: data.email, password: "wrong-password" });
   assert.equal(incorrect.status, 401);
   assert.equal(incorrect.body.message, "Invalid email or password");
+  await User.deleteOne({ email: data.email });
+});
+
+test("inactive accounts cannot authenticate", integration, async () => {
+  const data = userData();
+  await request(app).post("/api/auth/register").send(data);
+  await User.updateOne({ email: data.email }, { $set: { isActive: false } });
+  const login = await request(app).post("/api/auth/login").send({
+    email: data.email,
+    password: data.password,
+  });
+  assert.equal(login.status, 401);
+  assert.equal(login.body.message, "Invalid email or password");
   await User.deleteOne({ email: data.email });
 });
 

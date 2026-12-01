@@ -19,6 +19,7 @@ const userSchema = new mongoose.Schema(
     },
     password: { type: String, required: true, minlength: 8, select: false },
     role: { type: String, enum: ROLES, default: "user" },
+    isActive: { type: Boolean, default: true, index: true },
     bio: { type: String, maxlength: 300, default: "" },
     profilePictureUrl: {
       type: String,

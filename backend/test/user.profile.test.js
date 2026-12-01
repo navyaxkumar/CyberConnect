@@ -3,18 +3,19 @@ import test, { before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import request from "supertest";
+import { startIsolatedMongo, stopIsolatedMongo } from "./mongoMemory.js";
 
 process.env.JWT_SECRET ||= "test-only-secret-that-is-at-least-32-characters";
 process.env.CLIENT_URL ||= "http://localhost:5173";
 
 const { default: app } = await import("../src/app.js");
 const { default: User } = await import("../src/models/User.js");
-const mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI;
-const integration = { skip: !mongoUri && "Set MONGO_URI to run MongoDB-backed profile tests" };
+const integration = {};
+let mongo;
 const createdEmails = new Set();
 
 before(async () => {
-  if (mongoUri) await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 5000 });
+  mongo = await startIsolatedMongo();
 });
 afterEach(async () => {
   if (mongoose.connection.readyState && createdEmails.size) {
@@ -23,7 +24,7 @@ afterEach(async () => {
   }
 });
 after(async () => {
-  if (mongoose.connection.readyState) await mongoose.disconnect();
+  await stopIsolatedMongo(mongo);
 });
 
 const userData = () => {

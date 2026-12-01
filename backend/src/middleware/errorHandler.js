@@ -9,7 +9,13 @@ export const errorHandler = (err, req, res, next) => {
   let message = err.message || "Internal server error";
   let details;
 
-  if (err instanceof mongoose.Error.ValidationError) {
+  if (err.type === "entity.parse.failed" || err instanceof SyntaxError) {
+    status = 400;
+    message = "Invalid request";
+  } else if (err.type === "entity.too.large") {
+    status = 413;
+    message = "Request body is too large";
+  } else if (err instanceof mongoose.Error.ValidationError) {
     status = 400;
     message = "Validation failed";
     details = Object.values(err.errors).map((error) => ({

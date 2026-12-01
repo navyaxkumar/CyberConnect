@@ -15,7 +15,7 @@ export const protect = async (req, res, next) => {
   }
 
   const user = await User.findById(payload.id);
-  if (!user) return next(new AppError("Not authenticated", 401));
+  if (!user || !user.isActive) return next(new AppError("Not authenticated", 401));
 
   req.user = user;
   next();
@@ -34,7 +34,7 @@ export const optionalProtect = async (req, _res, next) => {
 
   try {
     const user = await User.findById(payload.id);
-    if (user) req.user = user;
+    if (user && user.isActive) req.user = user;
     next();
   } catch (error) {
     next(error);
