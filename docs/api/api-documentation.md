@@ -2,7 +2,7 @@
 
 This document describes the REST API implemented in `backend/`. It is the contract between the backend and the frontend.
 
-**Status:** Foundation, authentication/security, user profile backend, and post backend are implemented. Endpoints listed under [Planned endpoints](#8-planned-endpoints) do **not** exist yet.
+**Status:** Foundation, authentication/security, user profile, post, feed, search, and like backend APIs are implemented. The React frontend integrates authentication, profiles, article feeds, article detail, likes, and protected post editing. Endpoints listed under [Planned endpoints](#8-planned-endpoints) do **not** exist yet.
 
 ---
 
