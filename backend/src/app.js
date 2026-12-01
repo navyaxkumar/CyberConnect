@@ -6,6 +6,7 @@ import cookieParser from "cookie-parser";
 import healthRoutes from "./routes/healthRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
+import postRoutes from "./routes/postRoutes.js";
 import { notFound, errorHandler } from "./middleware/errorHandler.js";
 import { AppError } from "./middleware/appError.js";
 import { csrfProtection } from "./middleware/csrfMiddleware.js";
@@ -27,13 +28,14 @@ app.use(cors({
   },
   credentials: true,
 }));
-app.use(express.json({ limit: "10kb" }));
+app.use(express.json({ limit: "110kb" }));
 app.use(cookieParser());
 app.use(csrfProtection);
 
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/posts", postRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
