@@ -72,7 +72,7 @@ test("login succeeds and incorrect password returns a generic error", integratio
 
 test("inactive accounts cannot authenticate", integration, async () => {
   const data = userData();
-  await request(app).post("/api/auth/register").send(data);
+  const registration = await request(app).post("/api/auth/register").send(data);
   await User.updateOne({ email: data.email }, { $set: { isActive: false } });
   const login = await request(app).post("/api/auth/login").send({
     email: data.email,
@@ -80,6 +80,13 @@ test("inactive accounts cannot authenticate", integration, async () => {
   });
   assert.equal(login.status, 401);
   assert.equal(login.body.message, "Invalid email or password");
+  const existingAuthCookie = registration.headers["set-cookie"]
+    .find((cookie) => cookie.startsWith("token="))
+    .split(";")[0];
+  const existingSession = await request(app)
+    .get("/api/auth/me")
+    .set("Cookie", existingAuthCookie);
+  assert.equal(existingSession.status, 401);
   await User.deleteOne({ email: data.email });
 });
 

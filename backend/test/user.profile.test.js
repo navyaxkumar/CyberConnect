@@ -122,6 +122,13 @@ test("fetches a public profile without private account fields", integration, asy
   }
 });
 
+test("inactive accounts do not expose public profiles", integration, async () => {
+  const { data } = await registerAgent();
+  await User.updateOne({ email: data.email }, { $set: { isActive: false } });
+  const response = await request(app).get(`/api/users/${data.username}`);
+  assert.equal(response.status, 404);
+});
+
 test("returns 404 for a nonexistent public username", integration, async () => {
   const response = await request(app).get("/api/users/no_such_profile_92");
   assert.equal(response.status, 404);
