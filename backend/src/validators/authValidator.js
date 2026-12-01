@@ -29,3 +29,26 @@ export const loginRules = [
     .bail()
     .isLength({ min: 1, max: 72 }).withMessage("Password must be 1-72 characters"),
 ];
+
+export const passwordChangeRules = [
+  body().custom((value) => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      throw new Error("Request body must be an object");
+    }
+    const keys = Object.keys(value);
+    const unsupported = keys.filter((key) => !["currentPassword", "newPassword"].includes(key));
+    if (unsupported.length) throw new Error("Only currentPassword and newPassword may be supplied");
+    if (!Object.hasOwn(value, "currentPassword") || !Object.hasOwn(value, "newPassword")) {
+      throw new Error("Current password and new password are required");
+    }
+    return true;
+  }),
+  body("currentPassword")
+    .isString().withMessage("Current password is required")
+    .bail()
+    .isLength({ min: 1, max: 72 }).withMessage("Current password must be 1-72 characters"),
+  body("newPassword")
+    .isString().withMessage("New password is required")
+    .bail()
+    .isLength({ min: 8, max: 72 }).withMessage("New password must be 8-72 characters"),
+];

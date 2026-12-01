@@ -119,7 +119,10 @@ test("protected endpoint rejects missing, invalid, expired, and deleted-user aut
 test("logout clears both cookies and authenticated logout requires CSRF token", integration, async () => {
   const agent = request.agent(app);
   const data = userData();
-  await agent.post("/api/auth/register").send(data);
+  const registration = await agent.post("/api/auth/register").send(data);
+  const originalTokenCookie = registration.headers["set-cookie"]
+    .find((cookie) => cookie.startsWith("token="))
+    .split(";")[0];
   const blocked = await agent.post("/api/auth/logout");
   assert.equal(blocked.status, 403);
   const csrf = await agent.get("/api/auth/csrf");
@@ -128,6 +131,36 @@ test("logout clears both cookies and authenticated logout requires CSRF token", 
   assert.equal(logout.status, 200);
   assert.ok(logout.headers["set-cookie"].some((cookie) => cookie.startsWith("token=;")));
   assert.ok(logout.headers["set-cookie"].some((cookie) => cookie.startsWith("csrfToken=;")));
+  const revoked = await request(app).get("/api/auth/me").set("Cookie", originalTokenCookie);
+  assert.equal(revoked.status, 401);
+  await User.deleteOne({ email: data.email });
+});
+
+test("password change revokes existing tokens and accepts the new password", integration, async () => {
+  const agent = request.agent(app);
+  const data = userData();
+  const registration = await agent.post("/api/auth/register").send(data);
+  const originalTokenCookie = registration.headers["set-cookie"]
+    .find((cookie) => cookie.startsWith("token="))
+    .split(";")[0];
+  const csrf = await agent.get("/api/auth/csrf");
+  const changed = await agent.patch("/api/auth/password")
+    .set("X-CSRF-Token", csrf.body.csrfToken)
+    .send({
+      currentPassword: data.password,
+      newPassword: "new-correct-password-42",
+    });
+  assert.equal(changed.status, 200);
+  assert.equal(changed.body.message, "Password changed. Please log in again.");
+
+  const revoked = await request(app).get("/api/auth/me").set("Cookie", originalTokenCookie);
+  assert.equal(revoked.status, 401);
+
+  const login = await request(app).post("/api/auth/login").send({
+    email: data.email,
+    password: "new-correct-password-42",
+  });
+  assert.equal(login.status, 200);
   await User.deleteOne({ email: data.email });
 });
 

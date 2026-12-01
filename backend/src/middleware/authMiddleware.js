@@ -14,8 +14,11 @@ export const protect = async (req, res, next) => {
     return next(new AppError("Not authenticated", 401));
   }
 
-  const user = await User.findById(payload.id);
+  const user = await User.findById(payload.id).select("+authVersion");
   if (!user || !user.isActive) return next(new AppError("Not authenticated", 401));
+  if (!Object.hasOwn(payload, "authVersion") || payload.authVersion !== user.authVersion) {
+    return next(new AppError("Not authenticated", 401));
+  }
 
   req.user = user;
   next();
@@ -33,8 +36,8 @@ export const optionalProtect = async (req, _res, next) => {
   }
 
   try {
-    const user = await User.findById(payload.id);
-    if (user && user.isActive) req.user = user;
+    const user = await User.findById(payload.id).select("+authVersion");
+    if (user && user.isActive && payload.authVersion === user.authVersion) req.user = user;
     next();
   } catch (error) {
     next(error);
