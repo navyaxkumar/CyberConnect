@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createPost, listPosts, getPost, updatePost, deletePost } from "../controllers/postController.js";
+import { createPost, listFeedPosts, listMine, listMyDrafts, listAuthor, getPost, getPostById, updatePost, deletePost } from "../controllers/postController.js";
 import { protect, optionalProtect } from "../middleware/authMiddleware.js";
 import { validateRequest } from "../middleware/validateRequest.js";
 import {
@@ -7,13 +7,24 @@ import {
   updatePostRules,
   postIdRules,
   postSlugRules,
-  postListRules,
+  feedRules,
+  minePostRules,
+  draftListRules,
+  authorPostRules,
 } from "../validators/postValidator.js";
+import { getLikeSummary, validateLikeTarget, likePost, unlikePost } from "../controllers/communityController.js";
 
 const router = Router();
 
 router.post("/", protect, createPostRules, validateRequest, createPost);
-router.get("/", postListRules, validateRequest, listPosts);
+router.get("/mine/drafts", protect, draftListRules, validateRequest, listMyDrafts);
+router.get("/mine", protect, minePostRules, validateRequest, listMine);
+router.get("/author/:username", authorPostRules, validateRequest, listAuthor);
+router.get("/", feedRules, validateRequest, listFeedPosts);
+router.get("/:postId/like", optionalProtect, validateLikeTarget, getLikeSummary);
+router.post("/:postId/like", protect, validateLikeTarget, likePost);
+router.delete("/:postId/like", protect, validateLikeTarget, unlikePost);
+router.get("/id/:id", optionalProtect, postIdRules, validateRequest, getPostById);
 router.get("/:slug", optionalProtect, postSlugRules, validateRequest, getPost);
 router.patch("/:id", protect, postIdRules, updatePostRules, validateRequest, updatePost);
 router.delete("/:id", protect, postIdRules, validateRequest, deletePost);
