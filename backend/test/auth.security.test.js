@@ -90,6 +90,20 @@ test("inactive accounts cannot authenticate", integration, async () => {
   await User.deleteOne({ email: data.email });
 });
 
+test("login rejects malformed email and oversized password before database lookup", async () => {
+  const malformedEmail = await request(app).post("/api/auth/login").send({
+    email: "not-an-email",
+    password: "correct-horse-42",
+  });
+  assert.equal(malformedEmail.status, 400);
+
+  const oversizedPassword = await request(app).post("/api/auth/login").send({
+    email: "valid@example.test",
+    password: "p".repeat(73),
+  });
+  assert.equal(oversizedPassword.status, 400);
+});
+
 test("protected endpoint rejects missing, invalid, expired, and deleted-user authentication", integration, async () => {
   assert.equal((await request(app).get("/api/auth/me")).status, 401);
   assert.equal((await request(app).get("/api/auth/me").set("Cookie", "token=not-a-jwt")).status, 401);
