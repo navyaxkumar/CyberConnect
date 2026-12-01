@@ -25,12 +25,19 @@ export default function MainLayout() {
             CyberConnect
           </Link>
 
-          <div className="flex items-center gap-4 text-sm">
+          <div className="flex flex-wrap items-center justify-end gap-3 text-sm">
+            <Link to="/search" className="text-slate-300 hover:text-white">Search</Link>
             {loading ? null : user ? (
               <>
                 <Link to="/posts/new" className="text-slate-300 hover:text-white">
                   Write
                 </Link>
+                <Link to="/drafts" className="text-slate-300 hover:text-white">Drafts</Link>
+                <Link to="/bookmarks" className="text-slate-300 hover:text-white">Bookmarks</Link>
+                <Link to="/notifications" className="text-slate-300 hover:text-white">Notifications</Link>
+                {user.role === "admin" && (
+                  <Link to="/admin/moderation" className="text-amber-300 hover:text-amber-200">Moderation</Link>
+                )}
                 <Link to="/profile" className="text-slate-300 hover:text-white">
                   {user.username}
                 </Link>

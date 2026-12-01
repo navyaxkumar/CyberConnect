@@ -4,7 +4,7 @@ CyberConnect is a cybersecurity blogging and community platform that brings toge
 
 ## Project Status
 
-Development follows a modular full-stack architecture. Cookie-based authentication, user profile APIs, post publishing, public feeds, search, likes, comments and replies, bookmarks, in-app notifications, reporting, and administrative moderation APIs are implemented in the backend. Frontend integration of community features is separate work. Image uploads and real-time notifications are not implemented.
+Development follows a modular full-stack architecture. Cookie-based authentication, user profiles, post publishing, public feeds, search, likes, comments and replies, bookmarks, in-app notifications, reporting, and administrative moderation are integrated across the frontend and backend. Image uploads and real-time notifications are not implemented.
 
 ## Core Features
 
@@ -260,7 +260,7 @@ The routes above are available in the backend. The complete request, response, a
 
 ## Testing
 
-Backend tests use Node's test runner and Supertest. Authentication, profile, and post integration cases run against an isolated in-memory MongoDB instance and do not connect to `MONGO_URI` or `MONGODB_URI`. Frontend testing and deployment checks remain planned.
+Backend tests use Node's test runner and Supertest. Authentication, profile, post, community, and moderation integration cases run against an isolated in-memory MongoDB instance and do not connect to `MONGO_URI` or `MONGODB_URI`. Run `cd backend && npm test`, `cd frontend && npm run build`, and `cd frontend && npm run lint` for the available verification checks. Automated browser journeys and external deployment verification remain planned.
 
 ## Future Enhancements
 
