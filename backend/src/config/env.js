@@ -42,10 +42,10 @@ export const validateEnvironment = () => {
     if (!isPositiveInteger(process.env.JWT_EXPIRES_DAYS)) {
       throw new Error("JWT_EXPIRES_DAYS must be a positive integer");
     }
+  }
 
-    if (process.env.PORT && (!isPositiveInteger(process.env.PORT) || Number(process.env.PORT) > 65535)) {
-      throw new Error("PORT must be an integer from 1 to 65535");
-    }
+  if (process.env.PORT && (!isPositiveInteger(process.env.PORT) || Number(process.env.PORT) > 65535)) {
+    throw new Error("PORT must be an integer from 1 to 65535");
   }
 
   if (process.env.COOKIE_SAME_SITE) {

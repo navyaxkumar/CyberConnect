@@ -73,6 +73,34 @@ test("environment validation rejects missing critical values", () => {
   }
 });
 
+test("environment validation rejects invalid ports", () => {
+  const savedPort = process.env.PORT;
+  const savedUri = process.env.MONGO_URI;
+  const savedMongoUri = process.env.MONGODB_URI;
+  const savedJwtSecret = process.env.JWT_SECRET;
+  const savedClientUrl = process.env.CLIENT_URL;
+
+  process.env.PORT = "70000";
+  process.env.MONGO_URI ||= "mongodb://localhost:27017/test";
+  process.env.JWT_SECRET ||= "test-only-secret-that-is-at-least-32-characters";
+  process.env.CLIENT_URL ||= "http://localhost:5173";
+
+  try {
+    assert.throws(() => validateEnvironment(), /PORT must be an integer/);
+  } finally {
+    if (savedPort === undefined) delete process.env.PORT;
+    else process.env.PORT = savedPort;
+    if (savedUri === undefined) delete process.env.MONGO_URI;
+    else process.env.MONGO_URI = savedUri;
+    if (savedMongoUri === undefined) delete process.env.MONGODB_URI;
+    else process.env.MONGODB_URI = savedMongoUri;
+    if (savedJwtSecret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = savedJwtSecret;
+    if (savedClientUrl === undefined) delete process.env.CLIENT_URL;
+    else process.env.CLIENT_URL = savedClientUrl;
+  }
+});
+
 test("RBAC allows only configured roles", () => {
   const adminOnly = authorizeRoles("admin");
   let nextError;
