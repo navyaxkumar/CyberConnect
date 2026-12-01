@@ -4,7 +4,7 @@ CyberConnect is a cybersecurity blogging and community platform that brings toge
 
 ## Project Status
 
-Development follows a modular Full-Stack architecture. Cookie-based authentication, user profile APIs, and the article backend are implemented. Article frontend pages, image uploads, community interactions, search, and moderation remain planned.
+Development follows a modular Full-Stack architecture. Cookie-based authentication, user profile APIs, article publishing, search and like APIs are implemented. The React frontend integrates login, profiles, article feeds, article detail pages, Markdown editing, publishing and likes. Image uploads, comments, bookmarks, search, and moderation remain planned.
 
 Secure authentication, role-based authorization, content management, and database-backed community features will be implemented progressively across the phases listed under Development Scope.
 
@@ -191,7 +191,7 @@ PATCH  /api/posts/:id
 DELETE /api/posts/:id
 ```
 
-Post creation, editing, and deletion require cookie authentication and CSRF protection. Public reads include only published posts. Authors can read their own drafts; administrators can manage any post. Article UI, image uploads, and interactions are not implemented.
+Post creation, editing, and deletion require cookie authentication and CSRF protection. Public reads include only published posts. Authors can read their own drafts; administrators can manage any post. The React article feed and editor are implemented. Image uploads and the remaining community interactions are not implemented.
 
 ### Comments & Interactions
 ```text
@@ -220,7 +220,7 @@ Comments, interactions, and administration endpoints listed above are planned an
 ## Content Management (backend status)
 
 - The backend stores Markdown source and supports draft and published posts, tags, excerpts, editing, and deletion.
-- Article editor, live preview, image insertion, and uploads are planned; no article frontend is included yet.
+- Article editor and live Markdown preview are implemented; image insertion and uploads are planned.
 - Markdown is not rendered or sanitized by the backend. A future renderer must keep raw HTML disabled (the default behavior in `react-markdown`). If raw HTML support is ever enabled, sanitize the rendered HTML with a maintained sanitizer such as `rehype-sanitize` and its safe schema; never render stored Markdown or raw HTML as trusted HTML.
 
 ## Security Notes

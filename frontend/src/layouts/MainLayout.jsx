@@ -28,6 +28,9 @@ export default function MainLayout() {
           <div className="flex items-center gap-4 text-sm">
             {loading ? null : user ? (
               <>
+                <Link to="/posts/new" className="text-slate-300 hover:text-white">
+                  Write
+                </Link>
                 <Link to="/profile" className="text-slate-300 hover:text-white">
                   {user.username}
                 </Link>

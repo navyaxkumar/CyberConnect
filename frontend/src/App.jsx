@@ -41,6 +41,8 @@ import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
 import Profile from "./pages/Profile.jsx";
 import PublicProfile from "./pages/PublicProfile.jsx";
+import PostDetail from "./pages/PostDetail.jsx";
+import PostEditor from "./pages/PostEditor.jsx";
 import NotFound from "./pages/NotFound.jsx";
 
 export default function App() {
@@ -56,10 +58,12 @@ export default function App() {
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/users/:username" element={<PublicProfile />} />
-
         <Route element={<ProtectedRoute />}>
           <Route path="/profile" element={<Profile />} />
+          <Route path="/posts/new" element={<PostEditor />} />
+          <Route path="/posts/:id/edit" element={<PostEditor />} />
         </Route>
+        <Route path="/posts/:slug" element={<PostDetail />} />
 
         <Route path="*" element={<NotFound />} />
       </Route>
