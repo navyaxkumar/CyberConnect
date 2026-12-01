@@ -38,14 +38,14 @@ export const isValidCsrfToken = (token) => {
   return timingSafeEqual(expected, Buffer.from(signature, "hex"));
 };
 
-export const signToken = (userId) =>
-  jwt.sign({ id: userId }, process.env.JWT_SECRET, {
+export const signToken = (userId, authVersion = 0) =>
+  jwt.sign({ id: userId, authVersion }, process.env.JWT_SECRET, {
     algorithm: "HS256",
     expiresIn: `${days()}d`,
   });
 
-export const setAuthCookie = (res, userId) => {
-  res.cookie(COOKIE_NAME, signToken(userId), {
+export const setAuthCookie = (res, userId, authVersion = 0) => {
+  res.cookie(COOKIE_NAME, signToken(userId, authVersion), {
     ...baseCookieOptions(),
     maxAge: days() * 24 * 60 * 60 * 1000,
   });

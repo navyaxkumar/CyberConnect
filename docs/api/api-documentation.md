@@ -43,7 +43,7 @@ All example paths below are relative to the base URL. For example, `POST /auth/l
   - `Secure`: added automatically when the backend runs with `NODE_ENV=production`.
   - Lifetime: 7 days (`JWT_EXPIRES_DAYS`).
 - The browser attaches the cookie automatically to later requests.
-- `POST /auth/logout` clears the cookie.
+- `POST /auth/logout` invalidates the account's current auth version, clears the cookies, and revokes existing JWT cookies for that account.
 - Authenticated state-changing requests require a signed CSRF token in both the `csrfToken` cookie and `X-CSRF-Token` header. Obtain the value from `GET /auth/csrf`; the frontend Axios client does this automatically. Registration and login do not require a CSRF token. Logout requires one when an auth cookie is present.
 - Protected endpoints return `401` if the cookie is missing, expired, tampered with, or belongs to a deleted account.
 - The user is reloaded from the database on every protected request, so role changes and account deletion take effect immediately.
@@ -161,7 +161,7 @@ The 401 message is intentionally identical for a wrong password and an unknown e
 
 ### 5.4 `POST /auth/logout`
 
-Clears the cookie. No body. Safe to call when not logged in.
+Requires authentication and a valid CSRF token. Invalidates existing account tokens, then clears the cookies.
 
 **200 OK**
 ```json
@@ -170,7 +170,31 @@ Clears the cookie. No body. Safe to call when not logged in.
 
 ---
 
-### 5.5 `GET /auth/me`
+### 5.5 `PATCH /auth/password`
+
+Requires authentication and a valid CSRF token. Replaces the password after verifying the current password and increments the account auth version, revoking existing sessions. The response does not set new authentication cookies.
+
+**Request body**
+```json
+{
+  "currentPassword": "correct-horse-1",
+  "newPassword": "new-correct-horse-42"
+}
+```
+
+**200 OK**
+```json
+{ "message": "Password changed. Please log in again.", "user": { "_id": "...", "username": "navya_1", "email": "navya@example.com", "role": "user", "bio": "" } }
+```
+
+**401 Unauthorized**
+```json
+{ "message": "Current password is incorrect" }
+```
+
+---
+
+### 5.6 `GET /auth/me`
 
 Returns the currently logged-in user. Use this when the app loads to restore the session.
 
@@ -184,7 +208,7 @@ Returns the currently logged-in user. Use this when the app loads to restore the
 { "message": "Not authenticated" }
 ```
 
-### 5.6 `GET /auth/csrf`
+### 5.7 `GET /auth/csrf`
 
 Requires authentication. Returns the signed CSRF cookie value for clients that need to make authenticated state-changing requests.
 
@@ -195,7 +219,7 @@ Requires authentication. Returns the signed CSRF cookie value for clients that n
 
 Send the returned value in the `X-CSRF-Token` header. A missing, mismatched, or invalid token receives `403 Invalid CSRF token`.
 
-### 5.7 `GET /users/me`
+### 5.8 `GET /users/me`
 
 Requires authentication through the HTTP-only `token` cookie. Returns the current account profile; the user ID comes from the verified session, not request data. The response omits the password and password hash.
 
@@ -215,7 +239,7 @@ Requires authentication through the HTTP-only `token` cookie. Returns the curren
 
 **401 Unauthorized:** missing or invalid authentication cookie. **404 Not Found:** the account no longer exists.
 
-### 5.8 `PATCH /users/me`
+### 5.9 `PATCH /users/me`
 
 Requires authentication and a valid CSRF token. Only `username` and `bio` can be updated. At least one field is required. Email, password, role, profile picture URL, IDs, and all other fields are rejected with `400`; they are never applied.
 
@@ -242,7 +266,7 @@ Username must be 3-30 letters, numbers, or underscores. It is stored lowercase. 
 
 **Errors:** `400 Validation failed` for invalid fields or protected fields; `401 Not authenticated`; `403 Invalid CSRF token`; `404 User not found`; `409 Username is already in use`.
 
-### 5.9 `GET /users/:username`
+### 5.10 `GET /users/:username`
 
 Public endpoint; authentication is not required. Returns only username, bio, and profile picture URL. Email, role, account ID, password, and other account data are excluded.
 
@@ -259,7 +283,7 @@ Public endpoint; authentication is not required. Returns only username, bio, and
 
 **400 Bad Request:** invalid username format. **404 Not Found:** no user has that username.
 
-### 5.10 `POST /posts`
+### 5.11 `POST /posts`
 
 Requires authentication through the HTTP-only `token` cookie and a valid CSRF token. The authenticated account is always assigned as author; client supplied `author`, `slug`, timestamps, or other unsupported fields are rejected.
 
@@ -280,7 +304,7 @@ Title must be 3-160 characters, content must contain non-whitespace Markdown and
 
 **Errors:** `400` invalid fields or protected fields supplied; `401` unauthenticated; `403` invalid CSRF token; `413` request body exceeds 110 KB.
 
-### 5.11 `GET /posts`
+### 5.12 `GET /posts`
 
 Public endpoint. Returns only published posts, newest publication first. Supports `page` (default `1`) and `limit` (default `10`, maximum `100`).
 
@@ -312,13 +336,13 @@ Example: `GET /posts?page=2&limit=10`
 
 **Errors:** `400 Validation failed` for invalid pagination values; `500` unexpected database/server errors.
 
-### 5.12 `GET /posts/:slug`
+### 5.13 `GET /posts/:slug`
 
 Public endpoint for published posts. An authenticated author may also read their own draft by slug. Drafts belonging to another user and nonexistent posts both return `404`. Slugs must match the generated lowercase title-plus-suffix format; malformed slugs return `400`.
 
 **200 OK:** `{ "post": { ... } }` using the post shape shown above. **404 Not Found:** missing post or a draft not visible to the requester.
 
-### 5.13 `PATCH /posts/:id`
+### 5.14 `PATCH /posts/:id`
 
 Requires authentication and a valid CSRF token. The author or an administrator may update a post. Editable fields are `title`, `content`, `excerpt`, `tags`, and `status`; author, slug, timestamps, and other unsupported fields cannot be supplied. A title change generates a new slug.
 
@@ -331,7 +355,7 @@ Requires authentication and a valid CSRF token. The author or an administrator m
 
 **Errors:** `400` invalid input/ID or protected fields supplied; `401` unauthenticated; `403` invalid CSRF token or unauthorized update of a published post; `404` missing post or an unauthorized draft; `409` slug conflict.
 
-### 5.14 `DELETE /posts/:id`
+### 5.15 `DELETE /posts/:id`
 
 Requires authentication and a valid CSRF token. The author or an administrator may delete a post.
 
