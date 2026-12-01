@@ -4,7 +4,7 @@ CyberConnect is a cybersecurity blogging and community platform that brings toge
 
 ## Project Status
 
-Development is planned around a modular Full-Stack architecture. The authentication backend is implemented; article publishing, Markdown editing, image uploads, community interactions, content discovery, and administrative moderation remain planned.
+Development follows a modular Full-Stack architecture. Cookie-based authentication, user profile APIs, and the article backend are implemented. Article frontend pages, image uploads, community interactions, search, and moderation remain planned.
 
 Secure authentication, role-based authorization, content management, and database-backed community features will be implemented progressively across the phases listed under Development Scope.
 
@@ -93,11 +93,20 @@ Relationships are maintained with MongoDB document references where appropriate.
 
 The backend expects its settings from environment variables. Do not commit secrets to source control; use a local `.env` file (git-ignored) or your deployment's secret manager.
 
-Example variables (names may change during implementation):
+Create local environment files from the examples before starting the app:
+
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
+
+Replace the placeholders in `backend/.env` with your local MongoDB connection string and a newly generated random `JWT_SECRET` (at least 32 characters). The backend accepts either `MONGO_URI` or `MONGODB_URI`. `CLIENT_URL` must match the frontend origin. The frontend `VITE_API_URL` is a public API base URL, not a secret.
+
+Example backend variables:
 
 ```text
 PORT
-MONGODB_URI
+MONGO_URI (or MONGODB_URI)
 JWT_SECRET
 JWT_EXPIRES_DAYS
 CLIENT_URL
@@ -107,6 +116,8 @@ CLOUDINARY_API_SECRET
 ```
 
 `JWT_SECRET` should be a long, random value. `CLIENT_URL` is used for the restricted CORS configuration.
+
+Never commit real credentials, tokens, passwords, or local `.env` files. The repository ignores `.env` and `.env.*` files while keeping `.env.example` files tracked. If a credential was exposed, rotate or revoke it even after removing it from the files; deleting it from the current version does not remove it from Git history or other clones.
 
 ## Run Locally
 
@@ -168,14 +179,16 @@ Public registration always creates a regular user. To promote an existing accoun
 /api/admin
 ```
 
-### Posts
+### Posts (backend)
 ```text
-GET    /api/posts
-GET    /api/posts/:id
+GET    /api/posts?page=1&limit=10
+GET    /api/posts/:slug
 POST   /api/posts
-PUT    /api/posts/:id
+PATCH  /api/posts/:id
 DELETE /api/posts/:id
 ```
+
+Post creation, editing, and deletion require cookie authentication and CSRF protection. Public reads include only published posts. Authors can read their own drafts; administrators can manage any post. Article UI, image uploads, and interactions are not implemented.
 
 ### Comments & Interactions
 ```text
@@ -199,17 +212,13 @@ PATCH  /api/admin/reports/:id
 DELETE /api/admin/posts/:id
 ```
 
-*Endpoint definitions represent the planned API structure and may evolve during implementation.*
+Comments, interactions, and administration endpoints listed above are planned and not implemented yet.
 
-## Content Management
+## Content Management (backend status)
 
-- Markdown formatting with live preview.
-- Headings, lists, links, code blocks, and quotations.
-- Image insertion and cover image uploads.
-- Tag-based organisation.
-- Draft and published article states.
-- Article editing and deletion.
-- Sanitised rendering to reduce stored XSS risk.
+- The backend stores Markdown source and supports draft and published posts, tags, excerpts, editing, and deletion.
+- Article editor, live preview, image insertion, and uploads are planned; no article frontend is included yet.
+- Markdown is not rendered or sanitized by the backend. A future renderer must keep raw HTML disabled (the default behavior in `react-markdown`). If raw HTML support is ever enabled, sanitize the rendered HTML with a maintained sanitizer such as `rehype-sanitize` and its safe schema; never render stored Markdown or raw HTML as trusted HTML.
 
 ## Security Notes
 
@@ -217,7 +226,7 @@ DELETE /api/admin/posts/:id
 - JWT-based authentication with role-based access control.
 - Server-side ownership verification.
 - Request validation and sanitisation.
-- Markdown sanitisation to mitigate XSS.
+- Markdown is stored as untrusted source; rendering safeguards are required in any future frontend.
 - File type and size validation for image uploads.
 - Rate limiting on authentication and sensitive endpoints.
 - Secure HTTP headers using Helmet.
@@ -226,21 +235,23 @@ DELETE /api/admin/posts/:id
 
 ## Development Scope
 
-**Phase 1 – Foundation:** frontend and backend setup, MongoDB integration, architecture and routing.
+**Phase 0 – Foundation:** frontend and backend setup, MongoDB integration, architecture and routing.
 
-**Phase 2 – Authentication & Profiles:** registration and login, JWT authentication, user profiles and authorization.
+**Phase 1 – Authentication and security:** registration, cookie JWT authentication, CSRF protection, and authorization.
 
-**Phase 3 – Blogging System:** Markdown editor, article creation and management, image uploads and tags.
+**Phase 2 – User profile backend:** private and public profile APIs.
 
-**Phase 4 – Community Features:** likes and comments, bookmarks, search and content discovery.
+**Phase 3 – User profile frontend:** profile experience.
 
-**Phase 5 – Administration & Security:** reporting and moderation, admin dashboard, security hardening and validation.
+**Phase 4 – Article backend:** posts, ownership, drafts, publishing, and pagination (implemented).
 
-**Phase 6 – Testing & Deployment:** API and integration testing, frontend testing, deployment and production configuration.
+**Phase 5 – Community features:** comments, likes, bookmarks, and search (planned).
+
+**Phase 6 – Administration and deployment:** moderation and production rollout (planned).
 
 ## Testing
 
-Testing is planned for Phase 6 and will cover API and integration tests, security-focused tests (authorization, ownership, validation, upload restrictions), and frontend tests.
+Backend tests use Node's test runner and Supertest. Authentication, profile, and post integration cases require `MONGO_URI`/`MONGODB_URI`; they are skipped when no database URI is configured. Frontend testing and deployment checks remain planned.
 
 ## Future Enhancements
 

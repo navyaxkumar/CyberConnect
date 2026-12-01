@@ -2,7 +2,7 @@
 
 This document describes the REST API implemented in `backend/`. It is the contract between the backend and the frontend.
 
-**Status:** Phase 1 (foundation) and Phase 2 backend (authentication) are implemented. Endpoints listed under [Planned endpoints](#8-planned-endpoints) do **not** exist yet.
+**Status:** Foundation, authentication/security, user profile backend, and post backend are implemented. Endpoints listed under [Planned endpoints](#8-planned-endpoints) do **not** exist yet.
 
 ---
 
@@ -258,6 +258,93 @@ Public endpoint; authentication is not required. Returns only username, bio, and
 
 **400 Bad Request:** invalid username format. **404 Not Found:** no user has that username.
 
+### 5.10 `POST /posts`
+
+Requires authentication through the HTTP-only `token` cookie and a valid CSRF token. The authenticated account is always assigned as author; client supplied `author`, `slug`, timestamps, or other unsupported fields are rejected.
+
+**Request body**
+```json
+{
+  "title": "Safer API Design",
+  "content": "# Overview\n\nMarkdown source is stored as untrusted text.",
+  "excerpt": "A short introduction to safer APIs.",
+  "tags": ["security", "web-apis"],
+  "status": "draft"
+}
+```
+
+`title` and `content` are required. `excerpt`, `tags`, and `status` are optional; status defaults to `draft`. Status must be `draft` or `published`. A successful create returns `201 Created` with `{ "post": { ... } }`; the response includes the generated unique `slug`, author profile reference, status, and `publishedAt` (`null` for drafts).
+
+Title must be 3-160 characters, content must contain non-whitespace Markdown and be at most 100,000 characters, excerpt is at most 500 characters, and tags must be an array of at most 10 lowercase slug-like strings (30 characters each; input is normalized to lowercase).
+
+**Errors:** `400` invalid fields or protected fields supplied; `401` unauthenticated; `403` invalid CSRF token; `413` request body exceeds 110 KB.
+
+### 5.11 `GET /posts`
+
+Public endpoint. Returns only published posts, newest publication first. Supports `page` (default `1`) and `limit` (default `10`, maximum `100`).
+
+Example: `GET /posts?page=2&limit=10`
+
+**200 OK**
+```json
+{
+  "posts": [
+    {
+      "title": "Safer API Design",
+      "slug": "safer-api-design-a1b2c3d4",
+      "content": "# Overview\\n\\nMarkdown source...",
+      "excerpt": "A short introduction to safer APIs.",
+      "author": { "_id": "674f1c2a9d3b4a0012a3b4c5", "username": "navya_1" },
+      "tags": ["security", "web-apis"],
+      "status": "published",
+      "publishedAt": "2026-11-28T10:00:00.000Z",
+      "createdAt": "2026-11-28T10:00:00.000Z",
+      "updatedAt": "2026-11-28T10:00:00.000Z"
+    }
+  ],
+  "currentPage": 2,
+  "limit": 10,
+  "totalPosts": 24,
+  "totalPages": 3
+}
+```
+
+**Errors:** `400 Validation failed` for invalid pagination values; `500` unexpected database/server errors.
+
+### 5.12 `GET /posts/:slug`
+
+Public endpoint for published posts. An authenticated author may also read their own draft by slug. Drafts belonging to another user and nonexistent posts both return `404`. Slugs must match the generated lowercase title-plus-suffix format; malformed slugs return `400`.
+
+**200 OK:** `{ "post": { ... } }` using the post shape shown above. **404 Not Found:** missing post or a draft not visible to the requester.
+
+### 5.13 `PATCH /posts/:id`
+
+Requires authentication and a valid CSRF token. The author or an administrator may update a post. Editable fields are `title`, `content`, `excerpt`, `tags`, and `status`; author, slug, timestamps, and other unsupported fields cannot be supplied. A title change generates a new slug.
+
+**Request body**
+```json
+{ "title": "Safer API Design, Revised", "status": "published" }
+```
+
+**200 OK:** `{ "post": { ... } }`. Transitioning a draft to published sets `publishedAt`; moving a published post back to draft clears it. Updating an already published post preserves its publication date.
+
+**Errors:** `400` invalid input/ID or protected fields supplied; `401` unauthenticated; `403` invalid CSRF token or unauthorized update of a published post; `404` missing post or an unauthorized draft; `409` slug conflict.
+
+### 5.14 `DELETE /posts/:id`
+
+Requires authentication and a valid CSRF token. The author or an administrator may delete a post.
+
+**200 OK**
+```json
+{ "message": "Post deleted" }
+```
+
+**Errors:** `400` invalid ID; `401` unauthenticated; `403` invalid CSRF token or unauthorized deletion of a published post; `404` missing post or an unauthorized draft.
+
+### Markdown rendering safety
+
+The API stores Markdown source and does not render or sanitize it. Treat returned `content` as untrusted input. A future frontend should use a Markdown renderer that does not enable raw HTML (the default for `react-markdown`). If raw HTML is ever enabled, sanitize rendered HTML with a maintained sanitizer such as `rehype-sanitize` and its safe schema before inserting HTML into the page. Do not use regular expressions as an HTML sanitizer.
+
 ---
 
 ## 6. Errors
@@ -271,7 +358,7 @@ All errors are JSON with a `message` field.
 | 401 | Not authenticated or bad credentials | `{ "message": "..." }` |
 | 404 | Unknown route | `{ "message": "Route not found" }` |
 | 409 | Conflict (duplicate account) | `{ "message": "Username or email is already in use" }` |
-| 413 | Request body larger than 10 kb | `{ "message": "request entity too large" }` |
+| 413 | Request body larger than 110 kb | `{ "message": "request entity too large" }` |
 | 429 | Too many requests | `{ "message": "Too many attempts. Please try again later." }` |
 | 500 | Unexpected server error | `{ "message": "Internal server error" }` |
 
@@ -282,7 +369,7 @@ All errors are JSON with a `message` field.
 ## 7. Limits and security behaviour
 
 - **Rate limit:** `POST /auth/register` and `POST /auth/login` share one limit of **20 requests per 15 minutes per IP address**. Every request counts, including failed ones. The 21st returns `429` with a `Retry-After` header. `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset` headers are included on these responses. Normal authenticated requests are not rate limited by this auth limiter.
-- **Body size:** JSON bodies larger than 10 kb are rejected with `413`.
+- **Body size:** JSON bodies larger than 110 kb are rejected with `413`.
 - **Passwords** are hashed with bcrypt and never returned.
 - **Mass assignment:** only `username`, `email` and `password` are read from the register body. Any `role` value is ignored, and new accounts are always `user`.
 - **Administrator provisioning:** there is no public admin registration endpoint. An operator can promote an existing account with `ENABLE_ADMIN_PROVISIONING=true`, `ADMIN_EMAIL=<existing-account-email>`, and `npm run provision-admin` from `backend`; disable the flag after use.
@@ -297,12 +384,13 @@ These are **not implemented yet** and may change. They are listed so the fronten
 
 | Phase | Endpoint | Purpose |
 |---|---|---|
-| 3 | `GET /users` (admin) | List users |
-| 3 | `PATCH /users/:id/role` (admin) | Change a user's role |
-| 4 | `GET /posts`, `GET /posts/:id` | List and read posts |
-| 4 | `POST /posts` | Create a post (login required) |
-| 4 | `PUT /posts/:id`, `DELETE /posts/:id` | Edit or delete a post (author or admin) |
-| 5 | `GET /search?q=&type=` | Search posts and users |
+| 5 | `GET /posts/:slug/comments` | List comments |
+| 5 | `POST /posts/:slug/comments` | Add a comment |
+| 5 | `POST /posts/:slug/like` | Like a post |
+| 5 | `POST /posts/:slug/bookmark` | Bookmark a post |
+| 6 | `GET /search?q=&type=` | Search posts and users |
+| 6 | `GET /users` (admin) | List users |
+| 6 | `PATCH /users/:id/role` (admin) | Change a user's role |
 
 Future scope (not scheduled): comments, likes, bookmarks, image uploads, tags, reporting and moderation, password reset, refresh tokens.
 
